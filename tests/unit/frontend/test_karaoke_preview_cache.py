@@ -729,6 +729,28 @@ def test_horizontal_scrollbar_only_appears_for_overflow(qapp, monkeypatch):
     assert preview._horizontal_scrollbar.value() == 0
 
 
+def test_vertical_scroll_keeps_horizontal_position_when_long_line_leaves_view(qtbot):
+    project = _plain_project(line_count=21, chars_per_line=1)
+    project.sentences[0] = Sentence.from_text("长" * 40, project.get_default_singer().id)
+    preview = preview_module.KaraokePreview()
+    qtbot.addWidget(preview)
+    preview.resize(320, 400)
+    preview.show()
+    preview.set_project(project)
+
+    bar = preview._horizontal_scrollbar
+    right_edge = bar.maximum()
+    assert right_edge > bar.value()
+    bar.setValue(right_edge)
+
+    for steps, expected_line in [(-20, 20), (20, 0)]:
+        preview.wheelEvent(wheel_event(angle=(0, steps * 120)))
+        qtbot.waitUntil(lambda: preview._scroll_center_line == expected_line)
+        preview._on_viewport_settled()
+        assert bar.isVisible()
+        assert bar.value() == right_edge
+
+
 def test_alt_wheel_scrolls_horizontally_without_using_vertical_scroll(qtbot):
     preview = preview_module.KaraokePreview()
     qtbot.addWidget(preview)
