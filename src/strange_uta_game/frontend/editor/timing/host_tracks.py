@@ -15,6 +15,7 @@ from strange_uta_game.backend.application.lyric_tracks import (
 )
 from strange_uta_game.backend.application.singer_service import SingerService
 from strange_uta_game.backend.domain import LyricTrack, Project, Sentence
+from strange_uta_game.backend.domain.graphemes import compose_voiced_marks
 from strange_uta_game.frontend.settings.app_settings import AppSettings
 from strange_uta_game.messages import ui_text
 
@@ -108,7 +109,7 @@ def _row(item, project: Project) -> Sentence:
     sid = _singer_id(project, item.get("singer"))
     if not text:
         return Sentence(singer_id=sid, template_start_ms=start, template_end_ms=end)
-    row = Sentence.from_text(text, sid)
+    row = Sentence.from_text(compose_voiced_marks(text), sid)
     if start is not None:
         row.characters[0].add_timestamp(start)
     if end is not None:

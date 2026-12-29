@@ -42,12 +42,14 @@
 
 from __future__ import annotations
 
+import re
 import unicodedata
 from bisect import bisect_right
 from typing import Dict, Iterator, List, Sequence, Tuple
 
 __all__ = [
     "split_graphemes",
+    "compose_voiced_marks",
     "iter_graphemes",
     "grapheme_spans",
     "grapheme_count",
@@ -430,6 +432,24 @@ def split_graphemes(text: str) -> List[str]:
         return list(text)
     bounds = grapheme_boundaries(text)
     return [text[bounds[i] : bounds[i + 1]] for i in range(len(bounds) - 1)]
+
+
+# 半角片假名不在内：``ｶﾞ`` 保持逐码点分字（见模块文档）
+_KANA_WITH_MARK_RE = re.compile("[ぁ-ゖゝァ-ヺヽ][゛゜ﾞﾟ\u3099\u309a]")
+_COMBINING_MARKS = str.maketrans("゛゜ﾞﾟ", "\u3099\u309a\u3099\u309a")
+
+
+def compose_voiced_marks(text: str) -> str:
+    """把假名和单独书写的浊点 / 半浊点合成一个字（``しﾞ`` → ``じ``）。
+
+    用于歌词文本进入工程之前。没有对应合成字的组合（``あ゛``、``か゜``）不变。
+    """
+
+    def compose(match: re.Match[str]) -> str:
+        composed = unicodedata.normalize("NFC", match[0].translate(_COMBINING_MARKS))
+        return composed if len(composed) == 1 else match[0]
+
+    return _KANA_WITH_MARK_RE.sub(compose, text)
 
 
 def iter_graphemes(text: str) -> Iterator[str]:

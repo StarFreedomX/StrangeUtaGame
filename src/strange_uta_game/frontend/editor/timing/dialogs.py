@@ -81,7 +81,10 @@ from strange_uta_game.backend.domain import (
     Sentence,
     Singer,
 )
-from strange_uta_game.backend.domain.graphemes import split_graphemes
+from strange_uta_game.backend.domain.graphemes import (
+    compose_voiced_marks,
+    split_graphemes,
+)
 
 from .guide_bpm import GuideBpmControl
 from .guide_timing import beat_duration_ms, guide_times, previous_lyric_boundary
@@ -209,6 +212,17 @@ def style_quick_link_button(btn: PushButton) -> None:
     setCustomStyleSheet(
         btn, make_qss(ThemeColors(is_dark=False)), make_qss(ThemeColors(is_dark=True))
     )
+
+
+def compose_marks_in_field(edit, text: str) -> bool:
+    """输入框里出现「し」+「ﾞ」时换成「じ」。换过返回 True，后续由新的 textChanged 处理。"""
+    composed = compose_voiced_marks(text)
+    if composed == text:
+        return False
+    cursor = len(compose_voiced_marks(text[: edit.cursorPosition()]))
+    edit.setText(composed)
+    edit.setCursorPosition(cursor)
+    return True
 
 
 def collect_char_dialog_state(dialog, search_word: str = "") -> dict:
@@ -514,6 +528,8 @@ class ModifyCharacterDialog(QDialog):
         self._char_rows.append((lbl, edit_ruby, edit_check, chk_linked))
 
     def _rebuild_rows_on_text_change(self, new_text: str):
+        if compose_marks_in_field(self.edit_new_chars, new_text):
+            return
         # 保留旧输入值按索引对齐
         old_vals = [
             (e_r.text(), e_c.text(), chk.isChecked())
@@ -1425,6 +1441,8 @@ class CharEditDialog(QDialog):
         self._char_rows.append((lbl, edit_ruby, edit_check, chk_linked))
 
     def _rebuild_rows_on_text_change(self, new_text: str):
+        if compose_marks_in_field(self.edit_new_chars, new_text):
+            return
         # 保留旧输入值按索引对齐
         old_vals = [
             (e_r.text(), e_c.text(), chk.isChecked())

@@ -1798,11 +1798,17 @@ class RubyInterface(QWidget):
         from copy import deepcopy
 
         from strange_uta_game.backend.infrastructure.parsers.annotated_text import (
+            compose_marks_outside_blocks,
             parse_timed_line,
         )
 
         text = self.text_edit.toPlainText()
-        new_line_strs = text.split("\n")
+        # 只合成改过的行，没动过的歌词保持原来的分字。
+        unchanged = set(self._lines_to_text().split("\n"))
+        new_line_strs = [
+            line if line in unchanged else compose_marks_outside_blocks(line)
+            for line in text.split("\n")
+        ]
 
         _id_to_name, name_to_id, default_singer = self._singer_context()
         if not default_singer:

@@ -34,6 +34,7 @@ import re
 from typing import Dict, List, Optional, Sequence, Tuple, TYPE_CHECKING
 
 from strange_uta_game.backend.domain.graphemes import (
+    compose_voiced_marks,
     next_grapheme_end,
     split_graphemes,
 )
@@ -41,6 +42,17 @@ from strange_uta_game.backend.domain.graphemes import (
 if TYPE_CHECKING:
     # 仅用于类型注解，避免运行时 import 产生循环。
     from strange_uta_game.backend.domain.models import Character
+
+
+_BLOCK_SPLIT_RE = re.compile(r"(\{[^{}\n]*\})")
+
+
+def compose_marks_outside_blocks(text: str) -> str:
+    """合成单独书写的浊点，``{...}`` 注音块除外：块内读音按字分段，合成会错位。"""
+    return "".join(
+        part if part.startswith("{") and part.endswith("}") else compose_voiced_marks(part)
+        for part in _BLOCK_SPLIT_RE.split(text)
+    )
 
 
 def parse_annotated_line(

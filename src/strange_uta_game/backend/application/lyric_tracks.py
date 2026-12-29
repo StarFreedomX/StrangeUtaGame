@@ -14,6 +14,7 @@ from strange_uta_game.backend.domain import (
     Sentence,
     Singer,
 )
+from strange_uta_game.backend.domain.graphemes import compose_voiced_marks
 from strange_uta_game.backend.domain.models import strip_ruby_pause_chars
 from strange_uta_game.backend.infrastructure.exporters.base import (
     get_default_singer_id,
@@ -149,7 +150,9 @@ def fill_blank_rows(
             rows.insert(index, Sentence(singer_id=singer))
         row = rows[index]
         if text:
-            row.characters = Sentence.from_text(text, row.singer_id).characters
+            row.characters = Sentence.from_text(
+                compose_voiced_marks(text), row.singer_id
+            ).characters
     if advance:
         index = first + len(lines)
         if index == len(rows) or not is_blank_row(rows[index]):

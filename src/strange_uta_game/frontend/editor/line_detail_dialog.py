@@ -511,12 +511,15 @@ class LineDetailDialog(QDialog):
 
         # --- 字符 (col 0) —— 按字素簇拆分（ɛ̃/t͡ʃ 是一个字符）；旧码点行
         # （簇数与 cp 项数不齐但码点数齐）回退码点拆分保兼容 ---
-        from strange_uta_game.backend.domain.graphemes import split_graphemes
+        from strange_uta_game.backend.domain.graphemes import (
+            compose_voiced_marks,
+            split_graphemes,
+        )
 
         if changed is None:
             changed = set(range(6))
         glyphs = (
-            split_graphemes(cell(0)) if 0 in changed
+            split_graphemes(compose_voiced_marks(cell(0))) if 0 in changed
             else [c.char for c in self._rows[row_idx]]
         )
         if not glyphs:
@@ -528,7 +531,11 @@ class LineDetailDialog(QDialog):
         cp_text = cell(2).strip()
         cp_tokens = cp_text.split(",") if cp_text != "" else []
         if len(cp_tokens) != n:
-            if len(cp_tokens) == len(cell(0)):
+            if len(cp_tokens) == len(split_graphemes(cell(0))):
+                # 行里原有的浊点单独占一项节奏点：保持原来的分字
+                glyphs = split_graphemes(cell(0))
+                n = len(glyphs)
+            elif len(cp_tokens) == len(cell(0)):
                 # 旧码点行：按码点拆分（每码点一项 cp）
                 glyphs = list(cell(0))
                 n = len(glyphs)

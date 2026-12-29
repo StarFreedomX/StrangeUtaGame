@@ -9,6 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
 from strange_uta_game.backend.domain.graphemes import (  # noqa: E402
     chars_to_offsets,
+    compose_voiced_marks,
     grapheme_base,
     grapheme_boundaries,
     grapheme_count,
@@ -24,6 +25,13 @@ from strange_uta_game.backend.domain.graphemes import (  # noqa: E402
 
 def _codes(units):
     return ["+".join(f"{ord(c):04X}" for c in u) for u in units]
+
+
+def test_compose_voiced_marks():
+    assert compose_voiced_marks("同しﾞ は゜ ウ゛ か\u3099") == "同じ ぱ ヴ が"
+    # 半角片假名、没有合成字的组合和颜文字不变
+    for text in ("ｶﾞ", "あ゛", "か゜", "だﾞ", "(ﾟ∀ﾟ)"):
+        assert compose_voiced_marks(text) == text
 
 
 class TestBasicSegmentation:

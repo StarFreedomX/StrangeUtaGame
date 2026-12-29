@@ -23,6 +23,10 @@ from strange_uta_game.backend.domain import (
     Sentence,
     Singer,
 )
+from strange_uta_game.backend.domain.graphemes import compose_voiced_marks
+from strange_uta_game.backend.infrastructure.parsers.annotated_text import (
+    compose_marks_outside_blocks,
+)
 from strange_uta_game.backend.infrastructure.parsers.lyric_parser import (
     KRAParser,
     LRCParser,
@@ -54,6 +58,8 @@ from strange_uta_game.backend.infrastructure.parsers.text_splitter import (
 _ANNOTATED_PATTERN = re.compile(r"\{[^}]+\|\|[^}]*\}")
 # 内联格式检测（包括 inline 和纯 RLF 文本格式）
 _INLINE_PATTERN = re.compile(r"\[.*?\|.*?\]|{[^}]+\|[^}]+}")
+# 自带时间标签的浊点（``し[00:01:20]ﾞ``）
+_TIMED_VOICED_MARK_RE = re.compile("\\][゛゜ﾞﾟ\u3099\u309a]")
 # LRC 时间标签检测
 _LRC_PATTERN = re.compile(r"\[\d{2}:\d{2}\.\d{2,3}\]")
 # ASS 格式检测
@@ -514,6 +520,13 @@ def parse_lyric_content(
     # SUG 项目文件格式：抛出异常，由调用方处理为项目加载
     if fmt == "sug":
         raise ValueError("__SUG_PROJECT__")
+
+    # 「し」+「ﾞ」先合成「じ」，注音和节奏点才能落在同一个字上。
+    if fmt in ("annotated", "inline"):
+        content = compose_marks_outside_blocks(content)
+    elif fmt != "nicokara" or not _TIMED_VOICED_MARK_RE.search(content):
+        # Nicokara 的 @Ruby 按正文原字匹配：正文的浊点自带时间标签时不能只合成词条。
+        content = compose_voiced_marks(content)
 
     if fmt == "txt2ass" or (
         file_suffix.lower() == ".kra"

@@ -1722,7 +1722,11 @@ class EditorInterface(QWidget):
 
         # 内联时间戳格式（来自全文本编辑器的复制内容）
         if text and self._INLINE_TS_DETECT_RE.search(text):
-            self._paste_inline_format(text)
+            from strange_uta_game.backend.infrastructure.parsers.annotated_text import (
+                compose_marks_outside_blocks,
+            )
+
+            self._paste_inline_format(compose_marks_outside_blocks(text))
             return
 
         # 空项目 / 无歌词：整批加载
@@ -2124,6 +2128,9 @@ class EditorInterface(QWidget):
         else:
             if not clipboard_text or not clipboard_text.strip():
                 return
+            from strange_uta_game.backend.domain.graphemes import compose_voiced_marks
+
+            clipboard_text = compose_voiced_marks(clipboard_text)
             # 按换行拆分，保留空行作为空行（维持用户排版）；仅丢弃末尾换行符产生的终止空段
             lines = [seg.strip("\r") for seg in clipboard_text.split("\n")]
             if len(lines) > 1 and lines[-1] == "" and clipboard_text.endswith("\n"):

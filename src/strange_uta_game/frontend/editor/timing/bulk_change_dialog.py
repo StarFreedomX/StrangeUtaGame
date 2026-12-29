@@ -365,6 +365,12 @@ class BulkChangeDialog(QDialog):
     def _on_new_chars_changed(self, new_text: str):
         if not self._suppress_new_chars_signal:
             self._new_chars_user_edited = True
+            from strange_uta_game.frontend.editor.timing.dialogs import (
+                compose_marks_in_field,
+            )
+
+            if compose_marks_in_field(self.edit_new_chars, new_text):
+                return
         # 文本变化 → 按新长度重建行，保留现有输入
         self._rebuild_rows_for_text(new_text)
 
